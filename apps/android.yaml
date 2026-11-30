@@ -3,5 +3,6 @@ actions:
   - action: package.install
     list:
       - android-platform-tools
+      - android-commandlinetools # sdkmanager, avdmanager, apkanalyzer
       - adb-enhanced # Swiss-army knife for Android testing and development
       - android-file-transfer # File transfer
