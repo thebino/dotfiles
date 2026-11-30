@@ -3,6 +3,7 @@ depends:
 
 actions:
   - action: package.install
+    where: os.name == "macos"
     list:
       - tmux
       - git
