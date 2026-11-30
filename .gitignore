@@ -9,6 +9,9 @@ message.txt
 credentials.toml
 credentials.fish
 
+# opencode.json holds the llama-server api key -- only the .asc belongs here
+opencode.json
+
 # rustic configs carry backup repository passwords and AWS credentials
 nas.toml
 local.toml

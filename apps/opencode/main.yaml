@@ -1,0 +1,19 @@
+# opencode, the coding agent in the terminal
+# https://opencode.ai
+actions:
+  - action: package.install
+    where: os.name == "macos"
+    provider: homebrew
+    name: opencode
+
+  # Global instructions
+  - action: file.copy
+    from: AGENTS.md
+    to: "{{ user.home_dir }}/.config/opencode/AGENTS.md"
+
+  # opencode.json carries the llama-server api key and the address
+  - action: file.copy
+    from: opencode.json.asc
+    to: "{{ user.home_dir }}/.config/opencode/opencode.json"
+    chmod: "600"
+    process_with: [gpg, --quiet, --decrypt]
