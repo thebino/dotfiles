@@ -1,15 +1,12 @@
 depends:
-- fonts.nerdfonts
+- apps.fzf       # required by tmux-fzf and tmux-sessionx
+- apps.zoxide    # optional: enables sessionx zoxide-mode
+- apps.bat       # optional: sessionx previews
 
 actions:
   - action: package.install
     where: os.name == "macos"
-    list:
-      - tmux
-      - git
-      - fzf       # required by tmux-fzf and tmux-sessionx
-      - zoxide    # optional: enables sessionx zoxide-mode
-      - bat       # optional: sessionx previews
+    name: tmux
 
   - action: file.copy
     from: .tmux.conf

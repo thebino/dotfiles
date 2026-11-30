@@ -1,0 +1,5 @@
+# fuzzy finder
+# https://github.com/junegunn/fzf
+actions:
+  - action: package.install
+    name: fzf
