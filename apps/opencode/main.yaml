@@ -6,7 +6,7 @@ actions:
     command: sh
     args:
       - -c
-      - command -v opencode >/dev/null || npm install -g opencode-ai@1.18.31  - action: package.install
+      - command -v opencode >/dev/null || npm install -g opencode-ai@1.18.31
 
   # Global instructions
   - action: file.copy
