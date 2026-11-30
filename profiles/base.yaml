@@ -1,0 +1,5 @@
+depends:
+  - apps.git
+  - apps.jq
+  - apps.nvim
+  - shells.fish
