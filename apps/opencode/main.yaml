@@ -6,7 +6,7 @@ actions:
     command: sh
     args:
       - -c
-      - command -v opencode >/dev/null || npm install -g opencode-ai@1.18.31
+      - command -v opencode >/dev/null || curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path
 
   # Global instructions
   - action: file.copy
