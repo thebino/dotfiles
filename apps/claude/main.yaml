@@ -1,0 +1,23 @@
+# Claude Code, the coding agent in the terminal
+# https://code.claude.com/docs
+actions:
+  # macOS: Homebrew cask, updated with `brew upgrade`
+  - action: package.install
+    where: os.name == "macos"
+    provider: homebrew
+    name: claude-code
+
+  # Linux: the native installer puts it in ~/.local/bin and it updates itself,
+  # so it only runs when claude isn't there yet
+  - action: command.run
+    where: os.name == "linux"
+    command: sh
+    args:
+      - -c
+      - test -x "$HOME/.local/bin/claude" || curl -fsSL https://claude.ai/install.sh | bash
+
+  # Global instructions for every project. Edit them here, not in ~/.claude,
+  # because the next apply overwrites the copy there
+  - action: file.copy
+    from: CLAUDE.md
+    to: "{{ user.home_dir }}/.claude/CLAUDE.md"
