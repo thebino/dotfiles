@@ -1,10 +1,12 @@
 # opencode, the coding agent in the terminal
 # https://opencode.ai
 actions:
-  - action: package.install
+  - action: command.run
     where: os.name == "macos" || os.name == "linux"
-    provider: homebrew
-    name: opencode
+    command: sh
+    args:
+      - -c
+      - command -v opencode >/dev/null || npm install -g opencode-ai@1.18.31  - action: package.install
 
   # Global instructions
   - action: file.copy
