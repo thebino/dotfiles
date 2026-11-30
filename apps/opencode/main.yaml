@@ -17,3 +17,4 @@ actions:
     to: "{{ user.home_dir }}/.config/opencode/opencode.json"
     chmod: "600"
     process_with: [gpg, --quiet, --decrypt]
+    continue_on_error: true
