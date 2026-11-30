@@ -2,4 +2,7 @@ depends:
   - apps.git
   - apps.jq
   - apps.nvim
+  - apps.bat
+  - apps.fd
+  - apps.fzf
   - shells.fish

@@ -3,3 +3,17 @@
 actions:
   - action: package.install
     name: fd
+    variants:
+      - where: os.name == "linux"
+        name: fd-find
+
+  - action: command.run
+    where: os.name == "linux"
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        command -v fdfind >/dev/null || exit 0
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"

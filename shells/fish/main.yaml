@@ -1,3 +1,7 @@
+depends:
+  # config.fish runs `fzf --fish | source`
+  - apps.fzf
+
 actions:
   - action: package.install
     list:
@@ -5,9 +9,13 @@ actions:
       # - oh-my-posh
       - starship
       - fish
-      - fzf
-      - fd
-      - bat
+    variants:
+      # apt has no fisher -- it's a fish plugin manager, not a distro package
+      - where: os.name == "linux"
+        list:
+          - starship
+          - fish
+
   # config.fish
   - action: file.copy
     from: config.fish
