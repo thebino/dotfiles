@@ -2,7 +2,7 @@
 # https://opencode.ai
 actions:
   - action: package.install
-    where: os.name == "macos"
+    where: os.name == "macos" || os.name == "linux"
     provider: homebrew
     name: opencode
 
