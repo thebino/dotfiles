@@ -1,0 +1,20 @@
+# markdown book generator
+# https://rust-lang.github.io/mdBook/
+actions:
+  - action: package.install
+    where: os.name == "macos"
+    name: mdbook
+
+  - action: command.run
+    where: os.name == "linux"
+    command: sh
+    args:
+      - -c
+      - |
+        set -eu
+        ver=0.5.4
+        # mdbook --version prints "mdbook v0.5.4"
+        [ "$(mdbook --version 2>/dev/null)" = "mdbook v$ver" ] && exit 0
+        mkdir -p "$HOME/.local/bin"
+        curl -fsSL "https://github.com/rust-lang/mdBook/releases/download/v$ver/mdbook-v$ver-{{ os.arch }}-unknown-linux-musl.tar.gz" \
+          | tar -xz -C "$HOME/.local/bin" mdbook
