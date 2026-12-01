@@ -6,3 +6,4 @@ depends:
   - apps.fd
   - apps.fzf
   - shells.fish
+  - apps.ripgrep
