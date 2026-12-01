@@ -1,19 +1,20 @@
-# find
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+# fd - a fast, user-friendly alternative to find
 # https://github.com/sharkdp/fd
+version: 2
+
 actions:
   - action: package.install
+    title: Install fd
     name: fd
     variants:
-      - where: os.name == "linux"
+      # debian and ubuntu call the package fd-find
+      - where: packages.provider == "aptitude"
         name: fd-find
 
-  - action: command.run
-    where: os.name == "linux"
-    command: sh
-    args:
-      - -c
-      - |
-        set -eu
-        command -v fdfind >/dev/null || exit 0
-        mkdir -p "$HOME/.local/bin"
-        ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
+  # ... and for the same reason the binary is installed as fdfind.
+  - action: file.link
+    title: Link fdfind to fd
+    where: packages.provider == "aptitude"
+    from: /usr/bin/fdfind
+    to: "{{ user.home_dir }}/.local/bin/fd"

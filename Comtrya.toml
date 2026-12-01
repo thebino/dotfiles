@@ -1,0 +1,19 @@
+#:schema https://comtrya.dev/schema.json
+
+# Comtrya looks for a config in the current working directory first,
+# then in the platform config directory
+#   ~/Library/Application Support/Comtrya.yaml on macOS
+#   ~/.config/Comtrya.yaml on linux
+# or wherever `-c` points.
+#
+# The manifest directory is NOT searched -- so this file applies when comtrya runs from a
+# local clone, and is ignored by `comtrya -d https://github.com/thebino/dotfiles`
+
+# Look for manifests, relative to this file
+manifest_paths = ["."]
+
+# What `comtrya apply` runs
+default_manifests = ["profiles.base"]
+
+# The release check runs on every start; the install script updates comtrya
+disable_update_check = false

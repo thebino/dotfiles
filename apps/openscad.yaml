@@ -1,88 +1,93 @@
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
 # 3D CAD
 # https://openscad.org/
 #
-# the nightly snapshots are not GitHub releases -- they live in a plain
-# directory on files.openscad.org and are indexed by .snapshots.js, the same
-# file https://openscad.org/downloads.html#snapshots reads. parsing it keeps
-# this manifest on the current build without a version to bump by hand.
-#
-# the stable cask (2021.01) was disabled in homebrew on 2026-09-01: it no
-# longer passes the macOS Gatekeeper check. the openscad@snapshot cask still
-# works but trails, because its livecheck watches .snapshot_macos.js, an older
-# index that upstream stopped updating
+# homebrew is no help here: the stable cask was disabled on 2026-09-01
+version: 2
+
 actions:
-  # macOS
   - action: command.run
-    where: os.name == "macos"
+    title: Resolve the current snapshot
     command: sh
     args:
-      - "-c"
+      - -c
+      - |
+        curl -fsSL https://files.openscad.org/snapshots/.snapshots.js \
+          | sed -nE "s/.*'MAC_SNAPSHOT', *'OpenSCAD-([^']+)'.*/\1/p"
+    register: snapshot
+    variants:
+      - where: os.name == "linux"
+        args:
+          - -c
+          - |
+            curl -fsSL https://files.openscad.org/snapshots/.snapshots.js \
+              | sed -nE "s/.*'LIN64_SNAPSHOT', *'OpenSCAD-([^']+)'.*/\1/p"
+
+  # the bundle's CFBundleVersion is the same 2026.11.30 the index publishes,
+  # so the two compare directly and nothing has to remember what was installed.
+  # empty on linux and before the first install, which never equals a version
+  - action: command.run
+    title: Read the installed bundle version
+    command: sh
+    args:
+      - -c
+      - defaults read /Applications/OpenSCAD.app/Contents/Info.plist CFBundleVersion 2>/dev/null || true
+    register: installed
+
+  - action: command.run
+    title: Fetch the published checksum
+    command: sh
+    args:
+      - -c
+      - |
+        curl -fsSL "https://files.openscad.org/snapshots/OpenSCAD-{{ registered.snapshot.stdout }}.dmg.sha256" \
+          | cut -d ' ' -f 1
+    register: checksum
+    variants:
+      - where: os.name == "linux"
+        args:
+          - -c
+          - |
+            curl -fsSL "https://files.openscad.org/snapshots/OpenSCAD-{{ registered.snapshot.stdout }}-x86_64.AppImage.sha256" \
+              | cut -d ' ' -f 1
+
+  # file.download verifies the checksum and re-downloads only on a mismatch,
+  # so the linux side needs no version check at all: download plus link is already
+  # idempotent.
+  - action: file.download
+    title: Download the snapshot
+    where: os.name == "macos" && registered.snapshot.stdout != registered.installed.stdout
+    from: "https://files.openscad.org/snapshots/OpenSCAD-{{ registered.snapshot.stdout }}.dmg"
+    to: "{{ user.home_dir }}/.cache/comtrya/OpenSCAD-{{ registered.snapshot.stdout }}.dmg"
+    sha256: "{{ registered.checksum.stdout }}"
+    variants:
+      - where: os.name == "linux" && os.arch == "x86_64"
+        from: "https://files.openscad.org/snapshots/OpenSCAD-{{ registered.snapshot.stdout }}-x86_64.AppImage"
+        to: "{{ user.home_dir }}/.local/share/openscad/OpenSCAD-{{ registered.snapshot.stdout }}.AppImage"
+        chmod: 755
+
+  - action: command.run
+    title: Install the snapshot into /Applications
+    where: os.name == "macos" && registered.snapshot.stdout != registered.installed.stdout
+    command: sh
+    args:
+      - -c
       - |
         set -eu
-        index=https://files.openscad.org/snapshots/.snapshots.js
-        stamp="{{ user.home_dir }}/.local/share/comtrya/openscad-version"
-
-        line=$(curl -fsSL "$index" | grep "'MAC_SNAPSHOT'")
-        ver=$(printf '%s' "$line" | sed -E "s/.*'MAC_SNAPSHOT', *'([^']+)'.*/\1/")
-        url=$(printf '%s' "$line" | sed -E "s/.*'(https:[^']+)'.*/\1/")
-
-        # nothing to do when this snapshot is already the installed one
-        if [ -d /Applications/OpenSCAD.app ] && [ "$(cat "$stamp" 2>/dev/null)" = "$ver" ]; then
-          exit 0
-        fi
-
-        tmp=$(mktemp -d)
-        mnt=""
-        trap '[ -n "$mnt" ] && hdiutil detach -quiet "$mnt" 2>/dev/null; rm -rf "$tmp" "$mnt"' EXIT
-
-        dmg=${url##*/}
-        curl -fsSL -o "$tmp/$dmg" "$url"
-        curl -fsSL -o "$tmp/$dmg.sha256" "$url.sha256"
-        (cd "$tmp" && shasum -a 256 -c "$dmg.sha256")
-
         mnt=$(mktemp -d)
-        hdiutil attach -nobrowse -quiet -mountpoint "$mnt" "$tmp/$dmg"
+        trap 'hdiutil detach -quiet "$mnt" 2>/dev/null || true; rmdir "$mnt" 2>/dev/null || true' EXIT
+        hdiutil attach -nobrowse -quiet -mountpoint "$mnt" \
+          "{{ user.home_dir }}/.cache/comtrya/OpenSCAD-{{ registered.snapshot.stdout }}.dmg"
         # /Applications is group-admin writable, so this needs no privilege
         # escalation. the old bundle has to go first or cp nests inside it
         rm -rf /Applications/OpenSCAD.app
         cp -R "$mnt/OpenSCAD.app" /Applications/
 
-        mkdir -p "$(dirname "$stamp")" "{{ user.home_dir }}/.local/bin"
-        printf '%s\n' "$ver" > "$stamp"
-        # the cask used to put this on PATH; ~/.local/bin is already there
-        ln -sf /Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD \
-               "{{ user.home_dir }}/.local/bin/openscad"
-
-  # Linux
-  # the AppImage is self-contained, so it only needs the executable bit.
-  # upstream ships x86_64 only -- the aarch64 snapshot stopped at 2023.09.11
-  - action: command.run
-    where: os.name == "linux" && os.arch == "x86_64"
-    command: sh
-    args:
-      - "-c"
-      - |
-        set -eu
-        index=https://files.openscad.org/snapshots/.snapshots.js
-        stamp="{{ user.home_dir }}/.local/share/comtrya/openscad-version"
-        bin="{{ user.home_dir }}/.local/bin/openscad"
-
-        line=$(curl -fsSL "$index" | grep "'LIN64_SNAPSHOT'")
-        ver=$(printf '%s' "$line" | sed -E "s/.*'LIN64_SNAPSHOT', *'([^']+)'.*/\1/")
-        url=$(printf '%s' "$line" | sed -E "s/.*'(https:[^']+)'.*/\1/")
-
-        if [ -x "$bin" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$ver" ]; then
-          exit 0
-        fi
-
-        tmp=$(mktemp -d)
-        trap 'rm -rf "$tmp"' EXIT
-
-        img=${url##*/}
-        curl -fsSL -o "$tmp/$img" "$url"
-        curl -fsSL -o "$tmp/$img.sha256" "$url.sha256"
-        (cd "$tmp" && sha256sum -c "$img.sha256")
-
-        mkdir -p "$(dirname "$stamp")" "{{ user.home_dir }}/.local/bin"
-        install -m 755 "$tmp/$img" "$bin"
-        printf '%s\n' "$ver" > "$stamp"
+  - action: file.link
+    title: Put openscad on PATH
+    where: os.name == "macos"
+    from: /Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD
+    to: "{{ user.home_dir }}/.local/bin/openscad"
+    variants:
+      - where: os.name == "linux" && os.arch == "x86_64"
+        from: "{{ user.home_dir }}/.local/share/openscad/OpenSCAD-{{ registered.snapshot.stdout }}.AppImage"

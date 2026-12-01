@@ -1,4 +1,7 @@
 # Sioyek is a PDF viewer with a focus on technical books and research papers
+# https://sioyek.info/
+version: 2
+
 actions:
   - action: package.install
     name: sioyek
@@ -6,11 +9,11 @@ actions:
   - action: file.copy
     from: prefs_user.config
     to: "{{ user.config_dir }}/sioyek/prefs_user.config"
- 
+
 
   # the cask installs an .app bundle, so the binary is not on PATH -- vimtex
   # looks for a plain "sioyek", and ~/.local/bin is already on PATH
   - action: file.link
     where: os.name == "macos"
-    source: /Applications/sioyek.app/Contents/MacOS/sioyek
-    target: "{{ user.home_dir }}/.local/bin/sioyek"
+    from: /Applications/sioyek.app/Contents/MacOS/sioyek
+    to: "{{ user.home_dir }}/.local/bin/sioyek"

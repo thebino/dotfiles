@@ -1,3 +1,5 @@
+version: 2
+
 depends:
   - apps.jq
   - apps.git
@@ -28,8 +30,8 @@ actions:
     privileged: true
   - action: file.link
     where: os.name == "linux"
-    source: "/opt/neovim/nvim-linux-{{ os.arch | replace(from='aarch64', to='arm64') }}/bin/nvim"
-    target: /usr/local/bin/nvim
+    from: "/opt/neovim/nvim-linux-{{ os.arch | replace(from='aarch64', to='arm64') }}/bin/nvim"
+    to: /usr/local/bin/nvim
     privileged: true
 
   # nuke defaults

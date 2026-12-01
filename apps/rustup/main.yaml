@@ -1,11 +1,20 @@
+version: 2
 actions:
   - action: command.run
+    title: Look for rustup
+    command: test
+    args: [-x, "{{ user.home_dir }}/.cargo/bin/rustup"]
+    register: rustup
+    continue_on_error: true
+
+  - action: command.run
+    title: Install rustup
     command: sh
     args: [-c, "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"]
+    where: registered.rustup.exit_code != 0
 
   # instal rust-analyzer
   - action: command.run
-    command: sh
-    args:
-      - "-c"
-      - "rustup component add rust-analyzer"
+    title: Add rust-analyzer
+    command: "{{ user.home_dir }}/.cargo/bin/rustup"
+    args: [component, add, rust-analyzer]

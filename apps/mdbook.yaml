@@ -1,20 +1,36 @@
-# markdown book generator
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+# markdown book generator, used for project documentation and agent memory
 # https://rust-lang.github.io/mdBook/
-actions:
-  - action: package.install
-    where: os.name == "macos"
-    name: mdbook
+version: 2
 
+depends:
+  - apps.jq
+
+actions:
+  # the version is resolved at apply time
   - action: command.run
-    where: os.name == "linux"
+    title: Resolve the latest mdBook release
     command: sh
     args:
       - -c
-      - |
-        set -eu
-        ver=0.5.4
-        # mdbook --version prints "mdbook v0.5.4"
-        [ "$(mdbook --version 2>/dev/null)" = "mdbook v$ver" ] && exit 0
-        mkdir -p "$HOME/.local/bin"
-        curl -fsSL "https://github.com/rust-lang/mdBook/releases/download/v$ver/mdbook-v$ver-{{ os.arch }}-unknown-linux-musl.tar.gz" \
-          | tar -xz -C "$HOME/.local/bin" mdbook
+      - curl -fsSL https://api.github.com/repos/rust-lang/mdBook/releases/latest | jq -r .tag_name
+    register: release
+
+  - action: package.install
+    title: Install mdBook from homebrew
+    where: os.name == "macos"
+    name: mdbook
+
+  # no distro packages mdbook
+  - action: file.download
+    title: Download the release archive
+    where: os.name == "linux"
+    from: "https://github.com/rust-lang/mdBook/releases/download/{{ registered.release.stdout }}/mdbook-{{ registered.release.stdout }}-{{ os.arch }}-unknown-linux-musl.tar.gz"
+    to: "{{ user.home_dir }}/.cache/comtrya/mdbook-{{ registered.release.stdout }}.tar.gz"
+
+  # the archive holds the bare binary, so it unpacks straight onto PATH
+  - action: file.unarchive
+    title: Unpack mdbook into ~/.local/bin
+    where: os.name == "linux"
+    from: "{{ user.home_dir }}/.cache/comtrya/mdbook-{{ registered.release.stdout }}.tar.gz"
+    to: "{{ user.home_dir }}/.local/bin"

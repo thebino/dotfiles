@@ -1,15 +1,18 @@
-# cat clone
+# yaml-language-server: $schema=https://comtrya.dev/schema-v2.json
+# bat - cat with syntax highlighting and git integration
 # https://github.com/sharkdp/bat
+version: 2
+
 actions:
+  # the package is called bat everywhere, including apt
   - action: package.install
+    title: Install bat
     name: bat
-  - action: command.run
-    where: os.name == "linux"
-    command: sh
-    args:
-      - -c
-      - |
-        set -eu
-        command -v batcat >/dev/null || exit 0
-        mkdir -p "$HOME/.local/bin"
-        ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
+
+  # debian and ubuntu install the binary as batcat, because bat collides with another package there.
+  # link it so the command has one name on every machine
+  - action: file.link
+    title: Link batcat to bat
+    where: packages.provider == "aptitude"
+    from: /usr/bin/batcat
+    to: "{{ user.home_dir }}/.local/bin/bat"
