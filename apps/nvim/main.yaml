@@ -34,6 +34,21 @@ actions:
     to: /usr/local/bin/nvim
     privileged: true
 
+  # tree-sitter CLI — nvim-treesitter (main) generates and compiles parsers with it.
+  # Release binary instead of the distro package (too old). Delete /usr/local/bin/tree-sitter to update
+  - action: package.install
+    where: os.name == "linux"
+    list:
+      - build-essential   # C compiler for the parsers
+  - action: command.run
+    where: os.name == "linux"
+    privileged: true
+    command: sh
+    args:
+      - "-c"
+      - "test -x /usr/local/bin/tree-sitter || curl -fsSL https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-{{ os.arch | replace(from='x86_64', to='x64') | replace(from='aarch64', to='arm64') }}.gz | gunzip > /usr/local/bin/tree-sitter && chmod +x /usr/local/bin/tree-sitter"
+
+
   # nuke defaults
   - action: command.run
     where: os.name == "linux" || os.name == "macos"
